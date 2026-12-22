@@ -1,0 +1,7 @@
+# the panel, driven by panel_test.py while the clip runs
+set 7 98
+run 0.5
+set 6 1
+set 6 0
+bg python3 panel_test.py
+run 25

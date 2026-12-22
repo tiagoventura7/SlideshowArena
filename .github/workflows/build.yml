@@ -1,0 +1,170 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  SSA_NO_AUDIO: 1
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DSSA_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Tests (timing, Media Foundation, WIC)
+        shell: bash
+        run: |
+          export SSA_DATA_DIR="$(cygpath -m "$RUNNER_TEMP")/ssa"
+          build/Release/core_tests.exe
+          build/Release/media_tests.exe tests/media
+
+      - name: Tests (plugin and panel, on Mesa's software OpenGL)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          choco install ffmpeg --no-progress -y > /dev/null || echo "no ffmpeg: the MP4 export is not tested"
+          gh release download --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --output mesa.7z
+          7z e mesa.7z -obuild/Release x64/opengl32.dll x64/libgallium_wgl.dll -y > /dev/null
+          T="$(cygpath -m "$RUNNER_TEMP")"
+          export SSA_DATA_DIR="$T/ssa" SSA_PANEL_FILE="$T/panel.txt" SSA_MEDIA="$(cygpath -w "$PWD/tests/media")" GALLIUM_DRIVER=llvmpipe
+          cd tests
+          for P in SlideshowArena SlideshowArena-PT; do
+            ../build/Release/test_host.exe ../build/Release/$P.dll 640 480 smoke.txt
+          done
+          ../build/Release/test_host.exe ../build/Release/SlideshowArena.dll 640 480 smoke_panel.txt
+
+      - name: Log
+        if: always()
+        shell: bash
+        run: tail -60 "$(cygpath -u "$TEMP")/SlideshowArena.log" || true
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pkg
+          cp build/Release/SlideshowArena.dll build/Release/SlideshowArena-PT.dll pkg/
+          cp README.md pkg/LEIA-ME_README.md
+          cp THIRD_PARTY_NOTICES.md pkg/
+          cd pkg && 7z a -tzip ../SlideshowArena-Windows.zip . > /dev/null
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SlideshowArena-Windows
+          path: SlideshowArena-Windows.zip
+
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (universal arm64 + x86_64)
+        run: cmake -S . -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DSSA_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Sign (ad-hoc)
+        run: |
+          set -euo pipefail
+          for B in build/Release/SlideshowArena.bundle build/Release/SlideshowArena-PT.bundle; do
+            codesign --force --sign - "$B"
+            codesign --verify --deep --strict "$B" && echo "$B signature OK"
+            lipo -info "$B/Contents/MacOS/$(basename "$B" .bundle)"
+            otool -l "$B/Contents/MacOS/$(basename "$B" .bundle)" | grep -A3 -E "LC_BUILD_VERSION|LC_VERSION_MIN" | grep -E "minos|version" | sort -u
+          done
+
+      - name: Tests (timing, AVFoundation, ImageIO, ExtAudioFile)
+        run: |
+          set -euo pipefail
+          export SSA_DATA_DIR="$RUNNER_TEMP/ssa"
+          build/Release/core_tests
+          build/Release/media_tests tests/media
+
+      - name: Tests (plugin and panel)
+        run: |
+          set -euo pipefail
+          export SSA_DATA_DIR="$RUNNER_TEMP/ssa" SSA_PANEL_FILE="$RUNNER_TEMP/panel.txt" SSA_MEDIA="$PWD/tests/media"
+          cd tests
+          for P in SlideshowArena SlideshowArena-PT; do
+            ../build/Release/test_host ../build/Release/$P.bundle/Contents/MacOS/$P 640 480 smoke.txt
+          done
+          ../build/Release/test_host ../build/Release/SlideshowArena.bundle/Contents/MacOS/SlideshowArena 640 480 smoke_panel.txt
+
+      - name: Log
+        if: always()
+        run: tail -60 ~/Library/Logs/SlideshowArena.log || true
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p pkg
+          cp -R build/Release/SlideshowArena.bundle build/Release/SlideshowArena-PT.bundle pkg/
+          cp README.md pkg/LEIA-ME_README.md
+          cp THIRD_PARTY_NOTICES.md pkg/
+          ditto -c -k pkg SlideshowArena-macOS.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SlideshowArena-macOS
+          path: SlideshowArena-macOS.zip
+
+  linux-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: sudo apt-get update && sudo apt-get install -y libglew-dev libegl-dev libgl-dev libegl-mesa0 fonts-dejavu-core ffmpeg
+      - name: Build
+        run: cmake -S . -B build -DSSA_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4
+      - name: Tests
+        run: |
+          set -euo pipefail
+          export SSA_DATA_DIR="$RUNNER_TEMP/ssa" SSA_PANEL_FILE="$RUNNER_TEMP/panel.txt" SSA_MEDIA="$PWD/tests/media" EGL_PLATFORM=surfaceless
+          build/core_tests
+          build/media_tests tests/media "$(command -v ffmpeg)"
+          cd tests
+          for P in SlideshowArena SlideshowArena-PT; do ../build/test_host ../build/$P.so 640 480 smoke.txt; done
+          ../build/test_host ../build/SlideshowArena.so 640 480 smoke_panel.txt
+
+  # A commit with [release] in its message (or a v* tag) publishes the version written in CMakeLists.txt.
+  release:
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || contains(github.event.head_commit.message, '[release]'))
+    needs: [windows, macos, linux-tests]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create release (tags with "-" become pre-releases)
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then tag="$GITHUB_REF_NAME"
+          else tag="v$(sed -nE 's/^project\(SlideshowArena VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)"; fi
+          flags=(); if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
+          notes="release-notes/${tag}.md"
+          if [ -f "$notes" ]; then flags+=(--notes-file "$notes"); else flags+=(--generate-notes); fi
+          gh release create "$tag" dist/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Slideshow Arena ${tag#v}" "${flags[@]}"
