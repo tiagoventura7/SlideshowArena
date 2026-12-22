@@ -82,6 +82,7 @@ public:
 	unsigned Revision() const { return rev; }
 	const std::string& File() const { return file; }
 	bool IsFolder() const { return folder; }
+	bool Listed() const { return !folder || listed; }// false until a folder was read for the first time
 	void Rescan();// folder shows: looks for new / removed files
 
 private:
@@ -92,6 +93,7 @@ private:
 	ShowData data;
 	std::string file;
 	bool folder = false;
+	std::atomic< bool > listed{ false };
 	std::atomic< unsigned > rev{ 1 };
 };
 

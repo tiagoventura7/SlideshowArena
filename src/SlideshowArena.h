@@ -159,6 +159,7 @@ private:
 	std::deque< AssetPtr > jobs;
 	std::vector< AssetPtr > trash;
 	bool loaderStop = false;
+	std::atomic< bool > showChanged{ true };
 
 	std::map< int, AssetPtr > assets;// by Occ uid (two appearances of a picture share one)
 	AssetPtr first;                  // the first picture stays loaded: the clip starts at once when it is triggered again

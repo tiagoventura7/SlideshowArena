@@ -249,6 +249,7 @@ void Show::Rescan()
 	bool same = files.size() == data.media.size();
 	for( size_t i = 0; same && i < files.size(); ++i )
 		same = files[ i ] == data.media[ i ].path;
+	listed = true;
 	if( same )
 		return;
 	data.media.clear();

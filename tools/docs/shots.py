@@ -85,7 +85,7 @@ for t in (0, 6, 4, 2, 1, 5):
     s += "sleep 0.6\nrun 0.1\nsleep 0.5\n"
 host(s, 960, 540)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "15", "-i", work + "/a%03d.ppm", "-vf",
-                "scale=600:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=single[p];[b][p]paletteuse=new=1:dither=bayer:bayer_scale=4", out + "/animation.gif"], check=True)
+                "fps=12,scale=520:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=single[p];[b][p]paletteuse=new=1:dither=bayer:bayer_scale=4", out + "/animation.gif"], check=True)
 
 # ---- help on the empty output
 host(f"set 7 50\nrun 1\nsleep 0.5\nrun 1\nshot {work}/hint.ppm\n", 1280, 720)

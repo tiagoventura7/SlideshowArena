@@ -414,6 +414,7 @@ std::shared_ptr< Show > SlideshowArena::SelectedShow()
 	{
 		show    = usePick ? OpenPickedShow( pick ) : OpenNumberedShow( Opt( P_NUMBER ) );
 		showKey = key;
+		showChanged = true;
 		loadCv.notify_all();
 	}
 	return show;
@@ -524,7 +525,7 @@ void SlideshowArena::LoaderRun()
 		std::vector< AssetPtr > dead;
 		{
 			std::unique_lock< std::mutex > l( loadMutex );
-			loadCv.wait_for( l, std::chrono::milliseconds( 500 ), [ & ]() { return loaderStop || !jobs.empty() || !trash.empty(); } );
+			loadCv.wait_for( l, std::chrono::milliseconds( 500 ), [ & ]() { return loaderStop || showChanged || !jobs.empty() || !trash.empty(); } );
 			if( loaderStop )
 				break;
 			dead.swap( trash );
@@ -533,6 +534,7 @@ void SlideshowArena::LoaderRun()
 		}
 		dead.clear();// closing a video can take a moment: never on the render thread
 
+		showChanged = false;
 		auto s = SelectedShow();
 		if( s.get() != ffShow || s->Revision() != ffShowRev || NowSteady() > nextScan )
 		{
@@ -599,7 +601,8 @@ void SlideshowArena::UpdateAssets( int fw, int fh )
 	std::set< int > keep;
 	std::vector< AssetPtr > fresh, dead;
 	auto reusable = [ & ]( const AssetPtr& a, const std::string& path ) {
-		return a && a->ready && !a->occ.video && a->occ.path == path && a->frameW == fw && a->frameH == fh && a->fx.size >= fxOf[ path ].size;
+		return a && a->ready && !a->occ.video && a->occ.path == path && a->fx.size >= fxOf[ path ].size &&
+		       ( ( a->frameW >= fw && a->frameH >= fh ) || a->texW >= (int)a->origW );// enough pixels
 	};
 	for( const Timeline::Occ* o : { &timeline.Outgoing(), &timeline.Current(), &timeline.Upcoming() } )
 	{
@@ -937,7 +940,7 @@ FFResult SlideshowArena::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 
 	const double now     = FrameClock();
 	const double elapsed = lastFrame < 0 ? 0 : now - lastFrame;
-	const bool triggered = lastFrame < 0 || elapsed > 0.5;// the clip was off and is shown again
+	const bool triggered = lastFrame < 0 || elapsed > 1.0;// the clip was off and is shown again
 
 	std::string go;
 	{
@@ -1029,7 +1032,7 @@ FFResult SlideshowArena::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	{
 		glClearColor( 0, 0, 0, 0 );// until the first slide is ready the layers below stay visible
 		glClear( GL_COLOR_BUFFER_BIT );
-		if( On( P_HINTS ) && !timeline.Count() && waitStart < 0 )
+		if( On( P_HINTS ) && !timeline.Count() && waitStart < 0 && SelectedShow()->Listed() )
 		{
 			if( listed == 0 )
 				DrawHint( W, H, { "Slideshow Arena", TR( "Click \"Open Panel\" to add images, videos and music", "Clica em «Abrir painel» para juntar imagens, vídeos e música" ) } );

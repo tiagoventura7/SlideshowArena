@@ -2,7 +2,7 @@
 
 **🇵🇹 Português** · [🇬🇧 English](#english)
 
-<p align="center"><img src="docs/images/animation.gif" alt="Slideshow Arena: imagens a passar com várias transições" width="600"></p>
+<p align="center"><img src="docs/images/animation.gif" alt="Slideshow Arena: imagens a passar com várias transições" width="520"></p>
 
 Plugin FFGL (fonte) para **Resolume Arena / Avenue 7** que passa **imagens e vídeos em slideshow**, com transições e música. Tem as opções do slideshow do [Multi-Monitor Player](https://github.com/tiagoventura7/multi-monitor-player), dentro de um clip do Resolume.
 

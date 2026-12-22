@@ -512,7 +512,20 @@ double ProbeDuration( const std::string& path, bool audio, const std::string& ff
 		if( d > 0 )
 			return d;
 	}
-	return ffmpeg.empty() ? 0 : FfmpegDuration( path, audio, ffmpeg );
+	if( !ffmpeg.empty() )
+		return FfmpegDuration( path, audio, ffmpeg );
+	if( audio )
+	{
+		// readable, but it does not say how long it is (Ogg on Windows): count
+		MaReader r;
+		std::vector< float > buf( 48000 * 2 );
+		size_t total = 0;
+		if( r.Open( path ) )
+			while( size_t n = r.Read( buf.data(), 48000 ) )
+				total += n;
+		return total / 48000.0;
+	}
+	return 0;
 }
 
 // ---------------------------------------------------------------------------
