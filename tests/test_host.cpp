@@ -361,8 +361,7 @@ int main( int argc, char** argv )
 						std::printf( "quad: frame %d, quadrant %d is %d %d %d %d\n", frames, q, px[ 0 ], px[ 1 ], px[ 2 ], px[ 3 ] );
 					errors += !ok;
 				}
-				if( !std::getenv( "SSA_FRAME_DT" ) )
-					std::this_thread::sleep_for( std::chrono::milliseconds( 20 ) );
+				std::this_thread::sleep_for( std::chrono::milliseconds( 20 ) );
 			}
 		}
 		else if( cmd == "sleep" )

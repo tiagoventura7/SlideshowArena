@@ -107,9 +107,10 @@ jobs:
           export SSA_DATA_DIR="$RUNNER_TEMP/ssa" SSA_PANEL_FILE="$RUNNER_TEMP/panel.txt" SSA_MEDIA="$PWD/tests/media"
           cd tests
           for P in SlideshowArena SlideshowArena-PT; do
-            ../build/Release/test_host ../build/Release/$P.bundle/Contents/MacOS/$P 640 480 smoke.txt
+            # the software renderer of these machines can take more than a second for a frame: fixed clock
+            SSA_FRAME_DT=0.0333333 ../build/Release/test_host ../build/Release/$P.bundle/Contents/MacOS/$P 320 240 smoke.txt
           done
-          ../build/Release/test_host ../build/Release/SlideshowArena.bundle/Contents/MacOS/SlideshowArena 640 480 smoke_panel.txt
+          ../build/Release/test_host ../build/Release/SlideshowArena.bundle/Contents/MacOS/SlideshowArena 160 120 smoke_panel.txt
 
       - name: Log
         if: always()

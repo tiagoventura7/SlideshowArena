@@ -952,7 +952,11 @@ FFResult SlideshowArena::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	}
 	SyncShow( now );
 	if( triggered )
+	{
+		if( lastFrame >= 0 )
+			Log( "clip %d is back after %.1f s", instanceNo, elapsed );
 		Begin( true );
+	}
 	lastFrame = now;
 	if( evRestart.exchange( 0 ) )
 		Begin( false );
