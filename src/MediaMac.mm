@@ -2,6 +2,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import <CoreGraphics/CoreGraphics.h>
+#import <CoreServices/CoreServices.h>
 #import <CoreMedia/CoreMedia.h>
 #import <CoreVideo/CoreVideo.h>
 #import <ImageIO/ImageIO.h>
@@ -198,6 +199,16 @@ private:
 	double duration      = 0;
 };
 }// namespace
+
+int MacOpenUrl( const std::string& url )
+{
+	@autoreleasepool
+	{
+		NSString* s = [NSString stringWithUTF8String:url.c_str()];
+		NSURL* u    = s ? [NSURL URLWithString:s] : nil;
+		return u ? (int)LSOpenCFURLRef( (__bridge CFURLRef)u, nullptr ) : -1;
+	}
+}
 
 MediaThread::MediaThread() {}
 MediaThread::~MediaThread() {}

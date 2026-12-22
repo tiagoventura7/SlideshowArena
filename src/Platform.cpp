@@ -401,9 +401,22 @@ void OpenUrl( const std::string& url )
 	MultiByteToWideChar( CP_UTF8, 0, url.c_str(), -1, &w[ 0 ], n );
 	ShellExecuteW( nullptr, L"open", w.c_str(), nullptr, nullptr, SW_SHOWNORMAL );
 #elif defined( __APPLE__ )
-	std::string cmd = "open '" + url + "' &";
-	if( url.find( '\'' ) == std::string::npos )
-		if( std::system( cmd.c_str() ) != 0 ) Log( "could not open %s", url.c_str() );
+	const int err = MacOpenUrl( url );
+	if( err == 0 )
+	{
+		Log( "browser asked to open the panel" );
+		return;
+	}
+	Log( "Launch Services could not open the browser (error %d), trying /usr/bin/open", err );
+	Process p;
+	if( !p.Start( { "/usr/bin/open", url }, Process::CaptureErr ) )
+		return;
+	std::string text;
+	char buf[ 512 ];
+	for( int n; ( n = p.Read( buf, sizeof( buf ) ) ) > 0; )
+		text.append( buf, (size_t)n );
+	const int rc = p.Wait();
+	Log( "/usr/bin/open: exit code %d %s", rc, text.c_str() );
 #else
 	std::string cmd = "xdg-open '" + url + "' >/dev/null 2>&1 &";
 	if( url.find( '\'' ) == std::string::npos )

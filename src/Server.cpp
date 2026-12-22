@@ -27,7 +27,7 @@ static const sock_t kBadSock = INVALID_SOCKET;
 #	include <arpa/inet.h>
 #	include <fcntl.h>
 #	include <netinet/in.h>
-#	include <sys/select.h>
+#	include <poll.h>
 #	include <sys/socket.h>
 #	include <unistd.h>
 typedef int sock_t;
@@ -411,6 +411,8 @@ Response Handle( const Request& q )
 	if( q.path == "/" )
 	{
 		r.type = "text/html; charset=utf-8";
+		auto ua = q.headers.find( "user-agent" );
+		Log( "panel opened in the browser: %s", ua != q.headers.end() ? ua->second.substr( 0, 160 ).c_str() : "?" );
 		r.body.assign( (const char*)kPanelHtml, kPanelHtmlSize );
 		return r;
 	}
@@ -666,12 +668,19 @@ void Accept()
 	Service& s = S();
 	while( s.run )
 	{
+#ifdef _WIN32
 		fd_set set;
 		FD_ZERO( &set );
 		FD_SET( s.listen, &set );
 		timeval tv{ 0, 200000 };
-		if( select( (int)s.listen + 1, &set, nullptr, nullptr, &tv ) <= 0 )
+		if( select( 0, &set, nullptr, nullptr, &tv ) <= 0 )
 			continue;
+#else
+		// not select(): it cannot take descriptors above 1023, and Resolume may have more files open than that
+		pollfd pf{ s.listen, POLLIN, 0 };
+		if( poll( &pf, 1, 200 ) <= 0 )
+			continue;
+#endif
 		sock_t c = accept( s.listen, nullptr, nullptr );
 		if( c == kBadSock )
 			continue;
@@ -796,6 +805,20 @@ std::string PanelUrl( int id )
 	if( !StartServer() )
 		return {};
 	return "http://127.0.0.1:" + std::to_string( S().port ) + "/?k=" + S().key + "&i=" + std::to_string( id );
+}
+
+void WritePanelShortcut( const std::string& url )
+{
+	std::string u;
+	for( char c : url )
+		u += c == '&' ? std::string( "&amp;" ) : std::string( 1, c );
+	const fs::path p = U8Path( DataDir() ) / "Painel - Panel.html";
+	WriteFileAtomic( PathToU8( p ), "<!DOCTYPE html><meta charset=\"utf-8\"><title>Slideshow Arena</title><meta http-equiv=\"refresh\" content=\"0;url=" + u +
+	                                    "\"><a href=\"" + u + "\">Slideshow Arena</a>\n" );
+#ifndef _WIN32
+	std::error_code ec;
+	fs::permissions( p, fs::perms::owner_read | fs::perms::owner_write, ec );// it holds the key of the session
+#endif
 }
 
 }// namespace ssa

@@ -45,6 +45,10 @@ std::string DataDir();
 /// Shows a file in the Explorer / Finder.
 void RevealFile( const std::string& path );
 
+#ifdef __APPLE__
+int MacOpenUrl( const std::string& url );// 0 = done, otherwise the system's error (MediaMac.mm)
+#endif
+
 /// Opens a URL in the default browser.
 void OpenUrl( const std::string& url );
 

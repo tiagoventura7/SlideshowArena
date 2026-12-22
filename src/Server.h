@@ -27,4 +27,7 @@ void PanelUnregister( int id );// the last one stops the server
 /// Starts the server when needed and returns the panel's address ("" = could not start).
 std::string PanelUrl( int id );
 
+/// Documents/SlideshowArena/Painel - Panel.html: the way in when no browser opens by itself.
+void WritePanelShortcut( const std::string& url );
+
 }// namespace ssa

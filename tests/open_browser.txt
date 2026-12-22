@@ -1,0 +1,5 @@
+# presses Open Panel and leaves time for the real browser to come (macOS, see build.yml)
+run 0.3
+set 6 1
+set 6 0
+run 30

@@ -163,9 +163,13 @@ FFResult SlideshowArena::SetFloatParameter( unsigned int index, float value )
 		case P_RESTART: ++evRestart; break;
 		case P_OPEN_PANEL:
 		{
-			const std::string url = panelId ? PanelUrl( panelId ) : std::string();
-			if( !url.empty() )
-				OpenUrl( url );
+			StartUp();// a clip that was never shown can be prepared too
+			const std::string url = PanelUrl( panelId );
+			Log( "Open Panel pressed (clip %d)", instanceNo );
+			if( url.empty() )
+				break;
+			WritePanelShortcut( url );
+			OpenUrl( url );
 			break;
 		}
 		default: break;
