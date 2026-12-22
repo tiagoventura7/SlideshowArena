@@ -90,7 +90,7 @@ add_library(ssa_core STATIC
     src/Timeline.cpp
     src/MediaCommon.cpp
     src/Audio.cpp
-    src/Process.cpp
+    src/ChildProcess.cpp
     src/Convert.cpp
     src/Server.cpp
     src/Platform.cpp

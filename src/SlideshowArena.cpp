@@ -1,6 +1,6 @@
 #include "SlideshowArena.h"
 #include "Platform.h"
-#include "Process.h"
+#include "ChildProcess.h"
 #include "Shaders.h"
 #include <algorithm>
 #include <cmath>
