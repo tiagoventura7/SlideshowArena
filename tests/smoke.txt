@@ -4,8 +4,12 @@ text 8 {media}/quad.png
 set 10 1
 set 12 0.3
 run 0.5
-sleep 2
-run 1
+sleep 1.5
+run 1.5
+sleep 0.7
+run 1.5
+sleep 0.7
+run 0.5
 quad 6
 # transitions, shuffle, next / previous, restart
 set 14 1
@@ -39,5 +43,11 @@ set 9 1
 set 7 97
 run 1
 set 9 0
-run 1
+run 0.5
+sleep 1.5
+run 1.5
+sleep 0.7
+run 1.5
+sleep 0.7
+run 0.5
 quad 1
