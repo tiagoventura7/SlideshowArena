@@ -3,6 +3,7 @@
 #include "Platform.h"
 #include "ChildProcess.h"
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <ctime>
 #include <filesystem>
@@ -203,10 +204,11 @@ void Converter::Run( Job job )
 		cmd.insert( cmd.end(), { "-crf", "20" } );
 	cmd.insert( cmd.end(), { "-t", F( "%.3f", plan.total ), "-movflags", "+faststart", out } );
 
-	auto attempt = [ & ]( const std::vector< std::string >& c ) {
+	const int kNotStarted = INT_MIN;// (ffmpeg's own exit codes can be negative on Windows)
+	auto attempt          = [ & ]( const std::vector< std::string >& c ) {
 		Process p;
 		if( !p.Start( c, Process::CaptureOut ) )
-			return -1;
+			return kNotStarted;
 		const double t0 = NowSteady();
 		std::string acc;
 		char buf[ 1024 ];
@@ -231,7 +233,7 @@ void Converter::Run( Job job )
 		return p.Wait();
 	};
 	int rc = attempt( cmd );
-	if( rc > 0 && !cancel )
+	if( rc != 0 && rc != kNotStarted && !cancel )
 	{
 		// ffmpeg 8 dropped -filter_complex_script: "-/option file" replaces it
 		auto alt = cmd;
@@ -244,7 +246,7 @@ void Converter::Run( Job job )
 	if( rc != 0 || cancel )
 	{
 		fs::remove( U8Path( out ), ec );
-		return fail( cancel ? "cancel" : rc < 0 ? "long" : "ffmpeg-failed" );
+		return fail( cancel ? "cancel" : rc == kNotStarted ? "long" : "ffmpeg-failed" );
 	}
 	Log( "MP4 export: %s", out.c_str() );
 	std::lock_guard< std::mutex > l( m );
