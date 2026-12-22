@@ -82,6 +82,8 @@ Se tiveres o ffmpeg instalado, o plugin usa-o para o que o sistema não consegui
 
 ## Se algo não funcionar
 
+**O painel não abre no browser:** carrega em **Abrir painel** com o clip ligado e depois abre `Painel - Panel.html`, na pasta `Documentos/SlideshowArena`. Serve enquanto o Resolume estiver aberto.
+
 Um ficheiro que não se consegue ler aparece assinalado na lista e é saltado. O registo está em `%TEMP%\SlideshowArena.log` (Windows) ou `~/Library/Logs/SlideshowArena.log` (macOS). O painel só responde a este computador e só abre a partir do Resolume.
 
 ---
@@ -164,6 +166,8 @@ With [ffmpeg](https://ffmpeg.org) installed, the panel renders the slideshow (im
 When ffmpeg is installed, the plugin uses it for whatever the system cannot open. Resolume's DXV clips are not supported. Windows N needs the Media Feature Pack for videos.
 
 ## If something goes wrong
+
+**The panel does not open in the browser:** click **Open Panel** with the clip connected, then open `Painel - Panel.html` in the `Documents/SlideshowArena` folder. It works while Resolume is open.
 
 A file that cannot be read is marked in the list and skipped. The log is in `%TEMP%\SlideshowArena.log` (Windows) or `~/Library/Logs/SlideshowArena.log` (macOS). The panel answers only to this computer and opens only from Resolume.
 

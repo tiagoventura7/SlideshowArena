@@ -123,6 +123,7 @@ private:
 	void Begin( bool triggered );
 
 	std::atomic< float > values[ P_COUNT ];
+	double lastOn[ P_COUNT ] = {};// when each button was last sent as pressed
 	std::string texts[ P_COUNT ];
 	mutable std::mutex paramMutex;
 	std::string displayBuf;

@@ -153,7 +153,13 @@ FFResult SlideshowArena::SetFloatParameter( unsigned int index, float value )
 	if( index >= P_COUNT )
 		return FF_FAIL;
 	const float old = values[ index ].exchange( value );
-	if( !( value > 0.5f && old <= 0.5f ) )
+	if( value <= 0.5f )
+		return FF_SUCCESS;
+	// a press is a change to 1; a host that never sends the 0 back still gets its next press through
+	const double now   = NowSteady();
+	const bool pressed = old <= 0.5f || now - lastOn[ index ] > 0.7;
+	lastOn[ index ]    = now;
+	if( !pressed )
 		return FF_SUCCESS;
 	switch( index )
 	{

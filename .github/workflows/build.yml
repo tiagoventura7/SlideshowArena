@@ -118,20 +118,10 @@ jobs:
           L=~/Library/Logs/SlideshowArena.log
           export SSA_DATA_DIR="$RUNNER_TEMP/ssa"
           cd tests
-          echo "== 1.0.0"
-          gh release download v1.0.0 --pattern '*macOS.zip' --dir "$RUNNER_TEMP/old"
-          ditto -x -k "$RUNNER_TEMP/old/SlideshowArena-macOS.zip" "$RUNNER_TEMP/old"
-          pgrep -lx Safari || echo "Safari is not running"
-          ../build/Release/test_host "$RUNNER_TEMP/old/SlideshowArena-PT.bundle/Contents/MacOS/SlideshowArena-PT" 160 120 open_browser.txt &
-          H=$!; sleep 25; pgrep -lx Safari || echo "Safari is not running"; lsof -nP -iTCP@127.0.0.1 | head; wait $H || true
-          pkill -x Safari || true; sleep 2
-          echo "== this build"
           for P in SlideshowArena-PT; do ../build/Release/test_host ../build/Release/$P.bundle/Contents/MacOS/$P 160 120 open_browser.txt; done
           pgrep -lx Safari || true
           tail -15 "$L"
           grep "panel opened in the browser" "$L" | grep -v Python-urllib
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       - name: Log
         if: always()
